@@ -1,0 +1,290 @@
+--[[
+Menu FIX LAG nổi cho Roblox: The Strongest Battlegrounds
+- Bấm nút "FIX LAG" để bật/tắt script giảm lag
+- Có thể kéo, ẩn/hiện menu
+- Toàn bộ code giảm lag của bạn đã được tích hợp vào nút này!
+--]]
+
+-- UI Library tối giản (không cần bên ngoài)
+local player = game.Players.LocalPlayer
+local gui = Instance.new("ScreenGui")
+gui.Name = "FixLagUI"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Parent = gui
+frame.Size = UDim2.new(0,220,0,60)
+frame.Position = UDim2.new(0.5,-110,0.05,0)
+frame.BackgroundColor3 = Color3.fromRGB(40,40,40)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+
+local fixButton = Instance.new("TextButton")
+fixButton.Parent = frame
+fixButton.Size = UDim2.new(1,-16,0,36)
+fixButton.Position = UDim2.new(0,8,0,10)
+fixButton.Text = "FIX LAG"
+fixButton.BackgroundColor3 = Color3.fromRGB(65,200,65)
+fixButton.TextColor3 = Color3.new(1,1,1)
+fixButton.TextSize = 22
+fixButton.Font = Enum.Font.GothamBold
+fixButton.BorderSizePixel = 0
+fixButton.AutoButtonColor = true
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Parent = frame
+closeBtn.Size = UDim2.new(0,18,0,18)
+closeBtn.Position = UDim2.new(1,-22,0,4)
+closeBtn.Text = "✕"
+closeBtn.BackgroundColor3 = Color3.fromRGB(200,50,50)
+closeBtn.TextColor3 = Color3.new(1,1,1)
+closeBtn.TextSize = 14
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.BorderSizePixel = 0
+
+local showBtn = Instance.new("TextButton")
+showBtn.Parent = gui
+showBtn.Size = UDim2.new(0,44,0,24)
+showBtn.Position = UDim2.new(0.5,-22,0.05,64)
+showBtn.Text = "FIX"
+showBtn.BackgroundColor3 = Color3.fromRGB(65,200,65)
+showBtn.TextColor3 = Color3.new(1,1,1)
+showBtn.TextSize = 14
+showBtn.Font = Enum.Font.GothamBold
+showBtn.BorderSizePixel = 0
+showBtn.Visible = false
+
+closeBtn.MouseButton1Click:Connect(function()
+    frame.Visible = false
+    showBtn.Visible = true
+end)
+showBtn.MouseButton1Click:Connect(function()
+    frame.Visible = true
+    showBtn.Visible = false
+end)
+
+-- Chế độ đã bật chưa
+local enabled = false
+local loopConn
+
+-- Toàn bộ script giảm lag gói vào 1 hàm
+local function fixLag()
+    -- Xóa các hiệu ứng Lighting
+    for _, v in pairs(game.Lighting:GetChildren()) do
+        pcall(function() v:Destroy() end)
+    end
+
+    -- Giảm chất lượng đồ họa
+    pcall(function()
+        game.Lighting.GlobalShadows = false
+        game.Lighting.FogEnd = 1000000
+        game.Lighting.Brightness = 1
+    end)
+
+    -- Xóa particle, decal
+    for _, v in pairs(game:GetDescendants()) do
+        if v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Explosion") then
+            pcall(function() v:Destroy() end)
+        elseif v:IsA("Decal") or v:IsA("Texture") then
+            pcall(function() v.Transparency = 1 end)
+        end
+    end
+
+    -- Hiệu ứng nước
+    pcall(function()
+        game.Workspace.Terrain.WaterWaveSize = 0
+        game.Workspace.Terrain.WaterWaveSpeed = 0
+        game.Workspace.Terrain.WaterReflectance = 0
+        game.Workspace.Terrain.WaterTransparency = 1
+    end)
+
+    -- Tắt âm thanh nền
+    for _, s in pairs(game:GetService("SoundService"):GetChildren()) do
+        if s:IsA("Sound") then
+            pcall(function() s.Volume = 0 end)
+        end
+    end
+
+-- Script này sẽ tìm và tắt tất cả các ParticleEmitter, Smoke, Fire, và Explosion hiệu ứng trong Workspace
+local function disableEffects(parent)
+    for _, v in pairs(parent:GetDescendants()) do
+        if v:IsA("ParticleEmitter") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Explosion") then
+            v.Enabled = false
+            if v:IsA("Explosion") then
+                v.BlastPressure = 0
+                v.BlastRadius = 0
+            end
+        end
+    end
+end
+
+-- Tắt hiệu ứng ban đầu
+disableEffects(workspace)
+
+-- Theo dõi khi có hiệu ứng mới xuất hiện
+workspace.DescendantAdded:Connect(function(obj)
+    if obj:IsA("ParticleEmitter") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Explosion") then
+        if obj:IsA("Explosion") then
+            obj.BlastPressure = 0
+            obj.BlastRadius = 0
+        else
+            obj.Enabled = false
+        end
+    end
+end)
+
+print("Đã giảm hiệu ứng xuống mức thấp nhất!")
+    -- Tối ưu hiệu ứng
+    for _,v in ipairs(game:GetDescendants()) do
+        if v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") then
+            pcall(function() v.Enabled = false end)
+        elseif v:IsA("Sound") then
+            pcall(function() v.Volume = 0.1 end)
+        end
+    end
+
+    -- Giảm hiệu ứng ánh sáng, bloom, blur
+    for _, v in pairs(game.Lighting:GetChildren()) do
+        if v:IsA("BloomEffect") or v:IsA("BlurEffect") or v:IsA("SunRaysEffect") then
+            pcall(function() v.Enabled = false end)
+        end
+    end
+
+    -- Tối ưu cây
+    for _, v in pairs(workspace:GetDescendants()) do
+        if v:IsA("ParticleEmitter") or v:IsA("Beam") or v:IsA("Trail") then
+            if v.Parent and v.Parent.Name:lower():find("tree") then
+                pcall(function() v.Enabled = false end)
+            end
+        elseif v:IsA("Decal") or v:IsA("Texture") then
+            if v.Parent and v.Parent.Name:lower():find("tree") then
+                pcall(function() v.Transparency = 1 end)
+            end
+        elseif v:IsA("BasePart") then
+            if v.Name:lower():find("tree") then
+                pcall(function() v.Transparency = 0.7 end)
+            end
+        end
+    end
+
+    -- Tối ưu đá/rock
+    for _, v in pairs(workspace:GetDescendants()) do
+        if v:IsA("ParticleEmitter") or v:IsA("Beam") or v:IsA("Trail") then
+            if v.Parent and (v.Parent.Name:lower():find("rock") or v.Parent.Name:lower():find("stone")) then
+                pcall(function() v.Enabled = false end)
+            end
+        elseif v:IsA("MeshPart") or v:IsA("Part") then
+            if v.Name:lower():find("rock") or v.Name:lower():find("stone") then
+                pcall(function()
+                    v.Transparency = 1
+                    local pe = v:FindFirstChildOfClass("ParticleEmitter")
+                    if pe then pe.Enabled = false end
+                end)
+            end
+        end
+    end
+
+    -- Giảm hiệu ứng chiêu
+    local EffectNames = {"Explosion", "PunchEffect", "SlashEffect", "EnergyBall", "WindEffect", "Shockwave"}
+    local function ReduceEffectsInModel(model)
+        for _, descendant in ipairs(model:GetDescendants()) do
+            if descendant:IsA("ParticleEmitter") or descendant:IsA("Trail") or descendant:IsA("Beam") then
+                pcall(function() descendant.Enabled = false end)
+            elseif descendant:IsA("PointLight") or descendant:IsA("SpotLight") or descendant:IsA("SurfaceLight") then
+                pcall(function() descendant.Enabled = false end)
+            elseif descendant:IsA("Sound") then
+                pcall(function() descendant.Volume = 0.1 end)
+            end
+        end
+    end
+    for _, obj in ipairs(game.Workspace:GetChildren()) do
+        for _, name in ipairs(EffectNames) do
+            if string.find(obj.Name, name) then
+                ReduceEffectsInModel(obj)
+            end
+        end
+    end
+end
+
+-- Hàm tắt hiệu ứng đá đất (ground/rock/debris/dust)
+local function disableRockEffects(parent)
+    for _, v in pairs(parent:GetDescendants()) do
+        if v:IsA("ParticleEmitter") or v:IsA("Smoke") or v:IsA("Fire") then
+            local n = v.Name:lower()
+            if n:find("rock") or n:find("ground") or n:find("debris") or n:find("dust") or n:find("earth") or n:find("dirt") then
+                v.Enabled = false
+                -- Có thể giảm properties luôn nếu muốn:
+                if v:IsA("ParticleEmitter") then
+                    v.Rate = 0
+                    v.Lifetime = NumberRange.new(0)
+                end
+            end
+        end
+    end
+end
+
+-- Tắt hiệu ứng đá đất ban đầu
+disableRockEffects(workspace)
+
+-- Theo dõi khi hiệu ứng đá đất xuất hiện mới
+workspace.DescendantAdded:Connect(function(obj)
+    if obj:IsA("ParticleEmitter") or obj:IsA("Smoke") or obj:IsA("Fire") then
+        local n = obj.Name:lower()
+        if n:find("rock") or n:find("ground") or n:find("debris") or n:find("dust") or n:find("earth") or n:find("dirt") then
+            obj.Enabled = false
+            if obj:IsA("ParticleEmitter") then
+                obj.Rate = 0
+                obj.Lifetime = NumberRange.new(0)
+            end
+        end
+    end
+end)
+
+print("Đã giảm hiệu ứng đá đất!")
+
+-- Lặp liên tục khi bật
+local function startLoop()
+    if loopConn then loopConn:Disconnect() end
+    loopConn = game:GetService("RunService").RenderStepped:Connect(function()
+        if enabled then
+            pcall(fixLag)
+        end
+    end)
+end
+
+local function stopLoop()
+    if loopConn then loopConn:Disconnect() end
+end
+
+fixButton.MouseButton1Click:Connect(function()
+    enabled = not enabled
+    fixButton.Text = enabled and "ĐÃ BẬT (BẤM ĐỂ TẮT)" or "FIX LAG"
+    fixButton.BackgroundColor3 = enabled and Color3.fromRGB(65,150,250) or Color3.fromRGB(65,200,65)
+    if enabled then
+        pcall(fixLag)
+        startLoop()
+        game.StarterGui:SetCore("SendNotification", {
+            Title = "Đã giảm lag!",
+            Text = "Script giảm lag đã bật liên tục.",
+            Duration = 5
+        })
+    else
+        stopLoop()
+        game.StarterGui:SetCore("SendNotification", {
+            Title = "Đã tắt giảm lag!",
+            Text = "Script giảm lag đã tắt.",
+            Duration = 3
+        })
+    end
+end)
+
+-- Menu luôn trên cùng
+frame.ZIndex = 10
+fixButton.ZIndex = 11
+closeBtn.ZIndex = 12
+showBtn.ZIndex = 13
+
+-- Tự động bật loop khi mở game
+enabled = false
